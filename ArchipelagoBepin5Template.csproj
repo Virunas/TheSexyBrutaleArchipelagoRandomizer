@@ -56,7 +56,10 @@
       <HintPath>S:\SteamLibrary\steamapps\common\The Sexy Brutale\game\game_Data\Managed\UnityEngine.dll</HintPath>
       <Private>false</Private>
     </Reference>
-
+    <Reference Include="UnityEngine.UI">
+      <HintPath>S:\SteamLibrary\steamapps\common\The Sexy Brutale\game\game_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>S:\SteamLibrary\steamapps\common\The Sexy Brutale\game\game_Data\Managed\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>

@@ -13,14 +13,19 @@ namespace TSB_Archipelago.Archipelago
     public class ArchipelagoClient
     {
         public const string APVersion = "0.6.7";
+
         private const string Game = "The Sexy Brutale";
 
         public static bool Authenticated;
+
         private bool attemptingConnection;
 
         public static ArchipelagoData ServerData = new ArchipelagoData();
+
         private DeathLinkHandler DeathLinkHandler;
         private ArchipelagoSession session;
+
+        public event Action Connected;
 
         public void Connect()
         {
@@ -32,6 +37,7 @@ namespace TSB_Archipelago.Archipelago
             try
             {
                 session = ArchipelagoSessionFactory.CreateSession(ServerData.Uri);
+
                 SetupSession();
             }
             catch (Exception e)
@@ -50,7 +56,9 @@ namespace TSB_Archipelago.Archipelago
                 ArchipelagoConsole.LogMessage(message.ToString());
 
             session.Items.ItemReceived += OnItemReceived;
+
             session.Socket.ErrorReceived += OnSessionErrorReceived;
+
             session.Socket.SocketClosed += OnSessionSocketClosed;
         }
 
@@ -74,7 +82,9 @@ namespace TSB_Archipelago.Archipelago
             catch (Exception e)
             {
                 Plugin.BepinLogger.LogError(e);
+
                 HandleConnectResult(new LoginFailure(e.ToString()));
+
                 attemptingConnection = false;
             }
         }
@@ -83,9 +93,10 @@ namespace TSB_Archipelago.Archipelago
         {
             if (result.Successful)
             {
-                var success = (LoginSuccessful)result;
+                LoginSuccessful success = (LoginSuccessful)result;
 
                 ServerData.SetupSession(success.SlotData, session.RoomState.Seed);
+
                 Authenticated = true;
 
                 DeathLinkHandler = new DeathLinkHandler(
@@ -93,27 +104,40 @@ namespace TSB_Archipelago.Archipelago
                     ServerData.SlotName
                 );
 
-                // NOTE: This is probably fine, but if you see thread issues,
-                // move this to main thread using a queue.
                 session.Locations.CompleteLocationChecks(ServerData.CheckedLocations.ToArray());
 
-                var outText =
-                    $"Successfully connected to {ServerData.Uri} as {ServerData.SlotName}!";
+                string outText =
+                    "Successfully connected to "
+                    + ServerData.Uri
+                    + " as "
+                    + ServerData.SlotName
+                    + "!";
+
                 ArchipelagoConsole.LogMessage(outText);
+
+                Action connectedHandler = Connected;
+
+                if (connectedHandler != null)
+                {
+                    connectedHandler();
+                }
             }
             else
             {
-                var failure = (LoginFailure)result;
+                LoginFailure failure = (LoginFailure)result;
 
-                var outText = $"Failed to connect to {ServerData.Uri} as {ServerData.SlotName}.";
+                string outText =
+                    "Failed to connect to " + ServerData.Uri + " as " + ServerData.SlotName + ".";
+
                 outText = failure.Errors.Aggregate(
                     outText,
-                    (current, error) => current + $"\n    {error}"
+                    (current, error) => current + "\n    " + error
                 );
 
                 Plugin.BepinLogger.LogError(outText);
 
                 Authenticated = false;
+
                 Disconnect();
 
                 ArchipelagoConsole.LogMessage(outText);
@@ -122,12 +146,25 @@ namespace TSB_Archipelago.Archipelago
             attemptingConnection = false;
         }
 
-        private void Disconnect()
+        public void Disconnect()
         {
-            Plugin.BepinLogger.LogDebug("disconnecting from server...");
+            Plugin.BepinLogger.LogDebug("Disconnecting from Archipelago server...");
+
+            Authenticated = false;
+            attemptingConnection = false;
+
             try
             {
-                session?.Socket.Disconnect();
+                if (session != null)
+                {
+                    session.Items.ItemReceived -= OnItemReceived;
+
+                    session.Socket.ErrorReceived -= OnSessionErrorReceived;
+
+                    session.Socket.SocketClosed -= OnSessionSocketClosed;
+
+                    session.Socket.Disconnect();
+                }
             }
             catch (Exception e)
             {
@@ -135,13 +172,16 @@ namespace TSB_Archipelago.Archipelago
             }
 
             session = null;
-            Authenticated = false;
+            DeathLinkHandler = null;
+
+            ArchipelagoConsole.LogMessage("Disconnected from Archipelago.");
         }
 
         public void SendMessage(string message)
         {
             if (session == null)
                 return;
+
             session.Socket.SendPacketAsync(new SayPacket { Text = message });
         }
 
@@ -154,7 +194,7 @@ namespace TSB_Archipelago.Archipelago
 
             ServerData.Index++;
 
-            // TODO: reward the item here
+            // TODO: give received item.
         }
 
         private void OnSessionErrorReceived(Exception e, string message)
@@ -165,8 +205,16 @@ namespace TSB_Archipelago.Archipelago
 
         private void OnSessionSocketClosed(string reason)
         {
-            Plugin.BepinLogger.LogError($"Connection to Archipelago lost: {reason}");
+            Plugin.BepinLogger.LogError("Connection to Archipelago lost: " + reason);
+
             Disconnect();
+
+            Plugin.RunOnMainThread(
+                delegate
+                {
+                    Plugin.ReturnToMainMenu();
+                }
+            );
         }
     }
 }
