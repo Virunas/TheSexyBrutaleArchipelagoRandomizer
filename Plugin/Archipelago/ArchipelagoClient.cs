@@ -212,7 +212,7 @@ namespace TSB_Archipelago.Archipelago
             Plugin.RunOnMainThread(
                 delegate
                 {
-                    Plugin.ReturnToMainMenu();
+                    Plugin.ShowConnectionPanel = true;
                 }
             );
         }

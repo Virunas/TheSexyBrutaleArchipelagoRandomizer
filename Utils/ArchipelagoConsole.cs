@@ -108,7 +108,7 @@ namespace TSB_Archipelago.Utils
                 && GUI.Button(SendCommandButton, "Send")
             )
             {
-                Plugin.ArchipelagoClient.SendMessage(CommandText);
+                Plugin.Client.SendMessage(CommandText);
                 CommandText = "";
             }
         }
