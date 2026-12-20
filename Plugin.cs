@@ -43,6 +43,7 @@ namespace TSB_Archipelago
         {
             ArchipelagoConsole.EnableUnity();
             inventoryEditorUI = gameObject.AddComponent<InventoryEditorUI>();
+            gameObject.AddComponent<ArchipelagoSavePickerUI>();
 
             Client.Connected += OnArchipelagoConnected;
             ArchipelagoConsole.LogMessage(ModDisplayInfo + " loaded!");
