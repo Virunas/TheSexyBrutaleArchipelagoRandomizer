@@ -60,7 +60,7 @@ namespace TSB_Archipelago.Archipelago
              */
             if (!ArchipelagoSaveStore.HasActiveGameSave)
             {
-                GameFlowManager.SetDebugSkipState(true, 2);
+                GameFlowManager.SetDebugSkipState(true, 3);
             }
             else
             {

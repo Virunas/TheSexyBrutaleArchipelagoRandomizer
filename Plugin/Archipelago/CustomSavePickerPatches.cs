@@ -64,4 +64,23 @@ namespace TSB_Archipelago
             return false;
         }
     }
+
+    [HarmonyPatch(typeof(SimController), "DoExitGameToFrontEnd")]
+    public static class ArchipelagoReturnToPickerPatch
+    {
+        private static void Postfix()
+        {
+            if (!Plugin.ArchipelagoGameActive)
+                return;
+
+            if (Plugin.Client != null)
+                Plugin.Client.Disconnect();
+
+            Plugin.ArchipelagoGameActive = false;
+            ArchipelagoSaveStore.ClearActiveProfile();
+            Plugin.ShowConnectionPanel = true;
+
+            Plugin.BepinLogger.LogMessage("Returned to the AP connection picker.");
+        }
+    }
 }
